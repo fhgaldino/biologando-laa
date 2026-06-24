@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guardiões dos Biomas — Construção Operacional</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Lato:wght@300;400;700&family=MedievalSharp&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --verde: #2d6a2f;
+    --verde-claro: #52b256;
+    --terra: #8b5e3c;
+    --ceu: #1a3a5c;
+    --ouro: #c9933a;
+    --ouro-claro: #f0c060;
+    --branco: #f5f0e8;
+    --sombra: rgba(0,0,0,0.5);
+    --cerrado: #c8a44a;
+    --caatinga: #d4855a;
+    --mata: #3a7d3a;
+    --amazonia: #1a6b3a;
+    --pampa: #7ab648;
+    --pantanal: #3a8fa0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: #0e1a0e;
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(45,106,47,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 90%, rgba(26,58,92,0.18) 0%, transparent 60%),
+      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232d6a2f' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    font-family: 'Lato', sans-serif;
+    color: var(--branco);
+    min-height: 100vh;
+    padding: 0 0 60px;
+  }
+
+  /* HEADER */
+  .hero {
+    position: relative;
+    text-align: center;
+    padding: 60px 20px 40px;
+    border-bottom: 2px solid var(--ouro);
+    background: linear-gradient(to bottom, rgba(10,25,10,0.95), rgba(14,26,14,0.8));
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center top, rgba(82,178,86,0.12) 0%, transparent 70%);
+  }
+  .hero-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.6rem, 5vw, 3.2rem);
+    color: var(--ouro-claro);
+    text-shadow: 0 0 30px rgba(201,147,58,0.6), 0 2px 4px rgba(0,0,0,0.8);
+    letter-spacing: 2px;
+    position: relative;
+  }
+  .hero-sub {
+    font-size: 0.95rem;
+    color: rgba(245,240,232,0.6);
+    margin-top: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    position: relative;
+  }
+  .hero-badge {
+    display: inline-block;
+    margin-top: 18px;
+    background: linear-gradient(135deg, var(--verde), var(--ceu));
+    border: 1px solid var(--ouro);
+    border-radius: 30px;
+    padding: 6px 22px;
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--ouro-claro);
+    position: relative;
+  }
+
+  /* SECTION HEADERS */
+  .section {
+    max-width: 960px;
+    margin: 50px auto 0;
+    padding: 0 20px;
+  }
+  .section-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.1rem;
+    color: var(--ouro-claro);
+    letter-spacing: 2px;
+    border-left: 4px solid var(--verde-claro);
+    padding-left: 14px;
+    margin-bottom: 24px;
+    text-transform: uppercase;
+  }
+
+  /* FICHA DO JOGO */
+  .ficha-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .ficha-item {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(201,147,58,0.25);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    transition: border-color 0.3s;
+  }
+  .ficha-item:hover { border-color: var(--ouro); }
+  .ficha-label {
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--verde-claro);
+    margin-bottom: 6px;
+  }
+  .ficha-value {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--branco);
+  }
+
+  /* CONCEPÇÃO — PILARES */
+  .pilares {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .pilar {
+    background: linear-gradient(135deg, rgba(45,106,47,0.15), rgba(26,58,92,0.15));
+    border: 1px solid rgba(82,178,86,0.25);
+    border-radius: 12px;
+    padding: 20px 16px;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .pilar:hover { transform: translateY(-3px); border-color: var(--verde-claro); }
+  .pilar-icon { font-size: 1.8rem; margin-bottom: 8px; }
+  .pilar-title {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--verde-claro);
+    margin-bottom: 6px;
+  }
+  .pilar-desc { font-size: 0.8rem; color: rgba(245,240,232,0.7); line-height: 1.5; }
+
+  /* PERSONAGENS */
+  .personagens-tabs {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .tab-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(201,147,58,0.3);
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 0.8rem;
+    color: var(--branco);
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover, .tab-btn.active {
+    background: var(--ouro);
+    border-color: var(--ouro);
+    color: #1a0e00;
+    font-weight: 700;
+  }
+  .personagens-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .personagem-card {
+    border-radius: 10px;
+    padding: 14px 12px;
+    text-align: center;
+    border: 1px solid;
+    transition: transform 0.2s;
+    cursor: default;
+    display: none;
+  }
+  .personagem-card.show { display: block; }
+  .personagem-card:hover { transform: scale(1.04); }
+  .personagem-card.abiotico {
+    background: rgba(26,58,92,0.25);
+    border-color: rgba(100,160,220,0.4);
+  }
+  .personagem-card.biotico {
+    background: rgba(45,106,47,0.25);
+    border-color: rgba(82,178,86,0.4);
+  }
+  .personagem-card.impacto {
+    background: rgba(180,60,30,0.2);
+    border-color: rgba(220,100,60,0.4);
+  }
+  .personagem-card.protecao {
+    background: rgba(201,147,58,0.15);
+    border-color: rgba(201,147,58,0.4);
+  }
+  .p-emoji { font-size: 1.8rem; margin-bottom: 6px; }
+  .p-nome { font-size: 0.8rem; font-weight: 700; color: var(--branco); margin-bottom: 4px; }
+  .p-habilidade { font-size: 0.68rem; color: rgba(245,240,232,0.6); line-height: 1.4; }
+
+  /* BIOMAS */
+  .biomas-row {
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .bioma-pill {
+    border-radius: 30px;
+    padding: 10px 20px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border: 2px solid;
+    cursor: default;
+    transition: transform 0.2s;
+  }
+  .bioma-pill:hover { transform: scale(1.06); }
+  .b-cerrado  { background: rgba(200,164,74,0.2); border-color: var(--cerrado);  color: var(--cerrado); }
+  .b-caatinga { background: rgba(212,133,90,0.2); border-color: var(--caatinga); color: var(--caatinga); }
+  .b-mata     { background: rgba(58,125,58,0.2);  border-color: var(--mata);     color: var(--mata); }
+  .b-amazonia { background: rgba(26,107,58,0.2);  border-color: var(--amazonia); color: var(--amazonia); }
+  .b-pampa    { background: rgba(122,182,72,0.2); border-color: var(--pampa);    color: var(--pampa); }
+  .b-pantanal { background: rgba(58,143,160,0.2); border-color: var(--pantanal); color: var(--pantanal); }
+
+  /* FLUXO DE RODADA */
+  .fluxo {
+    display: flex;
+    gap: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    counter-reset: etapa;
+  }
+  .etapa {
+    display: flex; align-items: center;
+  }
+  .etapa-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(201,147,58,0.3);
+    border-radius: 10px;
+    padding: 16px 14px;
+    text-align: center;
+    width: 130px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .etapa-box:hover {
+    border-color: var(--ouro);
+    background: rgba(201,147,58,0.08);
+  }
+  .etapa-num {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.3rem;
+    color: var(--ouro);
+    line-height: 1;
+  }
+  .etapa-icon { font-size: 1.4rem; margin: 4px 0; }
+  .etapa-label { font-size: 0.72rem; color: rgba(245,240,232,0.8); line-height: 1.4; }
+  .etapa-arrow {
+    font-size: 1.2rem;
+    color: var(--ouro);
+    padding: 0 4px;
+    opacity: 0.5;
+  }
+
+  /* AVALIAÇÃO */
+  .aval-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .aval-card {
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    padding: 20px 16px;
+    border-top: 3px solid;
+  }
+  .aval-card.professor { border-color: var(--ouro); }
+  .aval-card.autoaval  { border-color: var(--verde-claro); }
+  .aval-card.bloom     { border-color: #a070d0; }
+  .aval-titulo {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .aval-card.professor .aval-titulo { color: var(--ouro); }
+  .aval-card.autoaval  .aval-titulo { color: var(--verde-claro); }
+  .aval-card.bloom     .aval-titulo { color: #c090f0; }
+  .aval-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    margin-bottom: 8px; font-size: 0.8rem; color: rgba(245,240,232,0.8);
+  }
+  .aval-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    flex-shrink: 0; margin-top: 5px;
+  }
+  .professor .aval-dot { background: var(--ouro); }
+  .autoaval  .aval-dot { background: var(--verde-claro); }
+  .bloom     .aval-dot { background: #a070d0; }
+
+  /* BLOOM PYRAMID */
+  .bloom-pyramid {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    margin-top: 10px;
+  }
+  .bloom-level {
+    border-radius: 4px;
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 5px 0;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+
+  /* CONTEÚDOS */
+  .conteudos-wrap {
+    display: flex; flex-wrap: wrap; gap: 10px;
+  }
+  .conteudo-tag {
+    background: rgba(82,178,86,0.12);
+    border: 1px solid rgba(82,178,86,0.35);
+    border-radius: 20px;
+    padding: 7px 16px;
+    font-size: 0.8rem;
+    color: var(--verde-claro);
+  }
+
+  /* FOOTER */
+  .footer {
+    max-width: 960px;
+    margin: 50px auto 0;
+    padding: 24px 20px;
+    border-top: 1px solid rgba(201,147,58,0.2);
+    display: flex; flex-wrap: wrap; gap: 6px;
+    font-size: 0.72rem;
+    color: rgba(245,240,232,0.4);
+    justify-content: space-between;
+  }
+
+  /* DIVIDER */
+  .divider {
+    max-width: 960px;
+    margin: 40px auto 0;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(201,147,58,0.3), transparent);
+  }
+
+  @media (max-width: 600px) {
+    .etapa-box { width: 100px; padding: 12px 8px; }
+    .etapa-arrow { display: none; }
+    .fluxo { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-title">⚔️ Guardiões dos Biomas</div>
+  <div class="hero-sub">Laboratório de Arquitetura Avaliativa · UFPE · CAV</div>
+  <div class="hero-badge">🌿 Construção Operacional do LAA</div>
+</div>
+
+<!-- FICHA TÉCNICA -->
+<div class="section">
+  <div class="section-title">📋 Ficha Técnica</div>
+  <div class="ficha-grid">
+    <div class="ficha-item">
+      <div class="ficha-label">Nome do Jogo</div>
+      <div class="ficha-value">Guardiões dos Biomas</div>
+    </div>
+    <div class="ficha-item">
+      <div class="ficha-label">Modalidade</div>
+      <div class="ficha-value">RPG Didático</div>
+    </div>
+    <div class="ficha-item">
+      <div class="ficha-label">Público-alvo</div>
+      <div class="ficha-value">Ensino Médio</div>
+    </div>
+    <div class="ficha-item">
+      <div class="ficha-label">Disciplina</div>
+      <div class="ficha-value">Biologia</div>
+    </div>
+    <div class="ficha-item">
+      <div class="ficha-label">Jogadores</div>
+      <div class="ficha-value">Turma completa</div>
+    </div>
+    <div class="ficha-item">
+      <div class="ficha-label">Função Avaliativa</div>
+      <div class="ficha-value">Formativa & Mediadora</div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- CONCEPÇÃO -->
+<div class="section">
+  <div class="section-title">💡 Concepção Avaliativa</div>
+  <div class="pilares">
+    <div class="pilar">
+      <div class="pilar-icon">🔄</div>
+      <div class="pilar-title">Processual (Luckesi)</div>
+      <div class="pilar-desc">A avaliação ocorre ao longo de todo o jogo, não apenas no produto final. O professor coleta dados contínuos durante cada rodada.</div>
+    </div>
+    <div class="pilar">
+      <div class="pilar-icon">🤝</div>
+      <div class="pilar-title">Mediadora (Hoffmann)</div>
+      <div class="pilar-desc">O professor é narrador e mediador, impulsionando o avanço dos estudantes e investigando o aprendizado de forma contínua.</div>
+    </div>
+    <div class="pilar">
+      <div class="pilar-icon">🌱</div>
+      <div class="pilar-title">Formativa & Diagnóstica</div>
+      <div class="pilar-desc">Identifica dificuldades em tempo real, integra o erro como ponto de partida investigativo e orienta o replanejamento pedagógico.</div>
+    </div>
+    <div class="pilar">
+      <div class="pilar-icon">🧱</div>
+      <div class="pilar-title">Socioconstrutivista</div>
+      <div class="pilar-desc">Estudantes são agentes ativos: constroem conhecimento na mediação entre si, o professor e os colegas durante o RPG.</div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- CONTEÚDOS -->
+<div class="section">
+  <div class="section-title">📚 Conteúdos Avaliados</div>
+  <div class="conteudos-wrap">
+    <span class="conteudo-tag">🌿 Ecologia geral</span>
+    <span class="conteudo-tag">🔗 Cadeias alimentares</span>
+    <span class="conteudo-tag">🌍 Biomas brasileiros</span>
+    <span class="conteudo-tag">🦠 Biodiversidade</span>
+    <span class="conteudo-tag">⚡ Impactos ambientais</span>
+    <span class="conteudo-tag">🛡️ Recuperação de áreas degradadas</span>
+    <span class="conteudo-tag">🧬 Relações ecológicas</span>
+    <span class="conteudo-tag">🌊 Elementos abióticos</span>
+    <span class="conteudo-tag">🤔 Tomada de decisão científica</span>
+    <span class="conteudo-tag">🗣️ Argumentação</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- BIOMAS -->
+<div class="section">
+  <div class="section-title">🗺️ Biomas (Cenários das Rodadas)</div>
+  <div class="biomas-row">
+    <span class="bioma-pill b-cerrado">🌵 Cerrado</span>
+    <span class="bioma-pill b-caatinga">☀️ Caatinga</span>
+    <span class="bioma-pill b-mata">🌳 Mata Atlântica</span>
+    <span class="bioma-pill b-amazonia">🌲 Amazônia</span>
+    <span class="bioma-pill b-pampa">🌾 Pampa</span>
+    <span class="bioma-pill b-pantanal">💧 Pantanal</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- PERSONAGENS -->
+<div class="section">
+  <div class="section-title">🎭 Personagens</div>
+  <div class="personagens-tabs">
+    <button class="tab-btn active" onclick="filtrar('todos')">Todos</button>
+    <button class="tab-btn" onclick="filtrar('abiotico')">🌊 Abióticos</button>
+    <button class="tab-btn" onclick="filtrar('biotico')">🌿 Bióticos</button>
+    <button class="tab-btn" onclick="filtrar('impacto')">🔥 Impacto</button>
+    <button class="tab-btn" onclick="filtrar('protecao')">🛡️ Proteção</button>
+  </div>
+  <div class="personagens-grid" id="personagensGrid">
+    <!-- Abióticos -->
+    <div class="personagem-card abiotico show" data-cat="abiotico">
+      <div class="p-emoji">🌧️</div>
+      <div class="p-nome">Chuva</div>
+      <div class="p-habilidade">Recupera o Solo degradado, mas é anulada pela Queimada</div>
+    </div>
+    <div class="personagem-card abiotico show" data-cat="abiotico">
+      <div class="p-emoji">🪨</div>
+      <div class="p-nome">Solo</div>
+      <div class="p-habilidade">Base do ecossistema; afetado por Desmatamento e Queimada</div>
+    </div>
+    <div class="personagem-card abiotico show" data-cat="abiotico">
+      <div class="p-emoji">☀️</div>
+      <div class="p-nome">Sol</div>
+      <div class="p-habilidade">Energia primária; potencializa Produtores e Queimadas</div>
+    </div>
+    <div class="personagem-card abiotico show" data-cat="abiotico">
+      <div class="p-emoji">🌡️</div>
+      <div class="p-nome">Temperatura</div>
+      <div class="p-habilidade">Regula o bioma; alterada por impactos humanos</div>
+    </div>
+    <!-- Bióticos -->
+    <div class="personagem-card biotico show" data-cat="biotico">
+      <div class="p-emoji">🌱</div>
+      <div class="p-nome">Produtor</div>
+      <div class="p-habilidade">Planta; base da cadeia alimentar; captura energia solar</div>
+    </div>
+    <div class="personagem-card biotico show" data-cat="biotico">
+      <div class="p-emoji">🐇</div>
+      <div class="p-nome">Consumidor Primário</div>
+      <div class="p-habilidade">Herbívoro; depende do Produtor para sobreviver</div>
+    </div>
+    <div class="personagem-card biotico show" data-cat="biotico">
+      <div class="p-emoji">🦅</div>
+      <div class="p-nome">Consumidor Secundário</div>
+      <div class="p-habilidade">Predador; regula a população de herbívoros</div>
+    </div>
+    <div class="personagem-card biotico show" data-cat="biotico">
+      <div class="p-emoji">🍄</div>
+      <div class="p-nome">Decompositor</div>
+      <div class="p-habilidade">Fungo/bactéria; recicla nutrientes no ecossistema</div>
+    </div>
+    <!-- Impacto -->
+    <div class="personagem-card impacto show" data-cat="impacto">
+      <div class="p-emoji">🏭</div>
+      <div class="p-nome">Poluição</div>
+      <div class="p-habilidade">Degrada água e solo; enfraquece bióticos</div>
+    </div>
+    <div class="personagem-card impacto show" data-cat="impacto">
+      <div class="p-emoji">🪓</div>
+      <div class="p-nome">Desmatamento</div>
+      <div class="p-habilidade">Remove Produtores; desestabiliza toda a cadeia</div>
+    </div>
+    <div class="personagem-card impacto show" data-cat="impacto">
+      <div class="p-emoji">🔥</div>
+      <div class="p-nome">Queimada</div>
+      <div class="p-habilidade">Anula Chuva; destrói Produtores e Decompositores</div>
+    </div>
+    <div class="personagem-card impacto show" data-cat="impacto">
+      <div class="p-emoji">🐍</div>
+      <div class="p-nome">Espécie Invasora</div>
+      <div class="p-habilidade">Desequilibra relações ecológicas nativas</div>
+    </div>
+    <!-- Proteção -->
+    <div class="personagem-card protecao show" data-cat="protecao">
+      <div class="p-emoji">🔬</div>
+      <div class="p-nome">Cientista</div>
+      <div class="p-habilidade">Propõe soluções baseadas em evidências científicas</div>
+    </div>
+    <div class="personagem-card protecao show" data-cat="protecao">
+      <div class="p-emoji">🧑‍🌾</div>
+      <div class="p-nome">Comunidade Tradicional</div>
+      <div class="p-habilidade">Conhecimento local; estratégias de manejo sustentável</div>
+    </div>
+    <div class="personagem-card protecao show" data-cat="protecao">
+      <div class="p-emoji">⚖️</div>
+      <div class="p-nome">Fiscalização Ambiental</div>
+      <div class="p-habilidade">Neutraliza agentes de impacto; aplica leis ambientais</div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- FLUXO DE RODADA -->
+<div class="section">
+  <div class="section-title">🔁 Fluxo de uma Rodada</div>
+  <div class="fluxo">
+    <div class="etapa">
+      <div class="etapa-box">
+        <div class="etapa-num">1</div>
+        <div class="etapa-icon">🗺️</div>
+        <div class="etapa-label">Professor apresenta o Bioma e a Missão</div>
+      </div>
+    </div>
+    <div class="etapa-arrow">›</div>
+    <div class="etapa">
+      <div class="etapa-box">
+        <div class="etapa-num">2</div>
+        <div class="etapa-icon">🎭</div>
+        <div class="etapa-label">Distribuição dos Personagens</div>
+      </div>
+    </div>
+    <div class="etapa-arrow">›</div>
+    <div class="etapa">
+      <div class="etapa-box">
+        <div class="etapa-num">3</div>
+        <div class="etapa-icon">🧩</div>
+        <div class="etapa-label">Deliberação Coletiva sobre a Situação-Problema</div>
+      </div>
+    </div>
+    <div class="etapa-arrow">›</div>
+    <div class="etapa">
+      <div class="etapa-box">
+        <div class="etapa-num">4</div>
+        <div class="etapa-icon">🗣️</div>
+        <div class="etapa-label">Argumentação com base nos conteúdos</div>
+      </div>
+    </div>
+    <div class="etapa-arrow">›</div>
+    <div class="etapa">
+      <div class="etapa-box">
+        <div class="etapa-num">5</div>
+        <div class="etapa-icon">👨‍🏫</div>
+        <div class="etapa-label">Mediação e Observação do Professor</div>
+      </div>
+    </div>
+    <div class="etapa-arrow">›</div>
+    <div class="etapa">
+      <div class="etapa-box">
+        <div class="etapa-num">6</div>
+        <div class="etapa-icon">🪞</div>
+        <div class="etapa-label">Autoavaliação Reflexiva da Equipe</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- AVALIAÇÃO -->
+<div class="section">
+  <div class="section-title">📊 Instrumentos Avaliativos</div>
+  <div class="aval-grid">
+    <div class="aval-card professor">
+      <div class="aval-titulo">👨‍🏫 Observação do Professor (Mediador)</div>
+      <div class="aval-item"><span class="aval-dot"></span>Qualidade das justificativas científicas</div>
+      <div class="aval-item"><span class="aval-dot"></span>Interações e argumentações durante o jogo</div>
+      <div class="aval-item"><span class="aval-dot"></span>Dificuldades conceituais emergentes</div>
+      <div class="aval-item"><span class="aval-dot"></span>Revisão de concepções frente a novos dados</div>
+      <div class="aval-item"><span class="aval-dot"></span>Cooperação e comunicação entre pares</div>
+    </div>
+    <div class="aval-card autoaval">
+      <div class="aval-titulo">🪞 Autoavaliação dos Estudantes</div>
+      <div class="aval-item"><span class="aval-dot"></span>Reflexão sobre as decisões tomadas</div>
+      <div class="aval-item"><span class="aval-dot"></span>Identificação dos conceitos a aprofundar</div>
+      <div class="aval-item"><span class="aval-dot"></span>Avaliação da participação individual e coletiva</div>
+      <div class="aval-item"><span class="aval-dot"></span>Realizada ao final de cada rodada</div>
+    </div>
+    <div class="aval-card bloom">
+      <div class="aval-titulo">🧠 Habilidades pela Taxonomia de Bloom</div>
+      <div class="bloom-pyramid">
+        <div class="bloom-level" style="background:#9b2335;width:100%">Criar — propõe soluções de recuperação</div>
+        <div class="bloom-level" style="background:#c0392b;width:88%">Avaliar — julga impactos e decisões</div>
+        <div class="bloom-level" style="background:#d35400;width:76%">Analisar — interpreta relações ecológicas</div>
+        <div class="bloom-level" style="background:#b7950b;width:64%">Aplicar — usa conceitos no personagem</div>
+        <div class="bloom-level" style="background:#1e8449;width:52%">Compreender — explica cadeia alimentar</div>
+        <div class="bloom-level" style="background:#1a5276;width:40%">Lembrar — reconhece elementos do bioma</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <span>UFPE · Centro Acadêmico de Vitória · Licenciatura em Ciências Biológicas · 2026</span>
+  <span>Ana Carolayne · Brunna · Debora · Fábio · Luan · Matheus</span>
+</div>
+
+<script>
+  function filtrar(cat) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    document.querySelectorAll('.personagem-card').forEach(c => {
+      if (cat === 'todos' || c.dataset.cat === cat) {
+        c.classList.add('show');
+      } else {
+        c.classList.remove('show');
+      }
+    });
+  }
+</script>
+</body>
+</html>
